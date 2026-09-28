@@ -5,6 +5,7 @@
 """
 import argparse
 import logging
+import sys
 import time
 from datetime import datetime, timezone
 
@@ -42,6 +43,20 @@ def run_collection(
 ) -> str:
     started_at = now()
     run_id = load.start_run(conn, started_at)
+    try:
+        return _collect(settings, conn, destinations, run_id, started_at, session, sleep, now)
+    except Exception as exc:
+        try:
+            load.finish_run(
+                conn, run_id, status="failed", destinations_ok=0, destinations_failed=0,
+                finished_at=now(), error_message=f"Erreur inattendue : {type(exc).__name__}",
+            )
+        except Exception as finish_exc:
+            logger.error("Run %s : clôture impossible (%s)", run_id, type(finish_exc).__name__)
+        raise
+
+
+def _collect(settings, conn, destinations, run_id, started_at, session, sleep, now) -> str:
     ids = load.upsert_destinations(conn, destinations)
     logger.info("Run %s : collecte de %d destinations", run_id, len(destinations))
     ok, errors = 0, []
@@ -93,26 +108,35 @@ def run_collection(
     return status
 
 
+def collect_once(settings: Settings, destinations: list[Destination]) -> str:
+    """Une collecte sur une connexion neuve ; ne lève jamais, renvoie "failed" en cas d'erreur."""
+    try:
+        with load.connect(settings.db_dsn) as conn:
+            return run_collection(settings, conn, destinations)
+    except Exception as exc:
+        logger.error("Collecte interrompue : %s (%s)", type(exc).__name__, exc)
+        return "failed"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Collecteur météo meteranga")
     parser.add_argument("--once", action="store_true", help="une seule collecte puis sortie")
     args = parser.parse_args(argv)
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s - %(message)s")
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s - %(message)s", stream=sys.stdout
+    )
     settings = config.load_settings()
     destinations = config.load_destinations(settings.destinations_file)
 
-    with load.connect(settings.db_dsn) as conn:
-        status = run_collection(settings, conn, destinations)
-        if args.once:
-            return 0 if status != "failed" else 1
-        logger.info("Prochaine collecte dans %d min", settings.collect_interval_min)
-        schedule.every(settings.collect_interval_min).minutes.do(
-            run_collection, settings, conn, destinations
-        )
-        while True:
-            schedule.run_pending()
-            time.sleep(30)
+    if args.once:
+        return 0 if collect_once(settings, destinations) != "failed" else 1
+    collect_once(settings, destinations)
+    logger.info("Prochaine collecte dans %d min", settings.collect_interval_min)
+    schedule.every(settings.collect_interval_min).minutes.do(collect_once, settings, destinations)
+    while True:
+        schedule.run_pending()
+        time.sleep(30)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,10 @@
+import contextlib
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
 
+import config
 import extract
 import load
 import main
@@ -102,3 +104,36 @@ def test_run_collection_db_error_counts_as_failure(monkeypatch, fake_load):
     status = main.run_collection(SETTINGS, None, DESTS, sleep=lambda s: None, now=lambda: NOW)
     assert status == "failed"
     assert fake_load["finished"]["destinations_failed"] == 3
+
+
+def test_run_collection_unexpected_error_closes_run_as_failed(monkeypatch, fake_load):
+    def boom(conn, dests):
+        raise RuntimeError("connexion perdue")
+
+    monkeypatch.setattr(load, "upsert_destinations", boom)
+    with pytest.raises(RuntimeError):
+        main.run_collection(SETTINGS, None, DESTS, sleep=lambda s: None, now=lambda: NOW)
+    assert fake_load["finished"]["status"] == "failed"
+    assert fake_load["finished"]["error_message"] == "Erreur inattendue : RuntimeError"
+
+
+def test_collect_once_returns_failed_when_connect_raises(monkeypatch):
+    def boom(dsn):
+        raise RuntimeError("base injoignable")
+
+    monkeypatch.setattr(load, "connect", boom)
+    assert main.collect_once(SETTINGS, DESTS) == "failed"
+
+
+def test_collect_once_returns_run_status(monkeypatch):
+    monkeypatch.setattr(load, "connect", lambda dsn: contextlib.nullcontext(object()))
+    monkeypatch.setattr(main, "run_collection", lambda settings, conn, dests: "partial")
+    assert main.collect_once(SETTINGS, DESTS) == "partial"
+
+
+@pytest.mark.parametrize("status,code", [("success", 0), ("partial", 0), ("failed", 1)])
+def test_main_once_exit_code(monkeypatch, status, code):
+    monkeypatch.setattr(config, "load_settings", lambda: SETTINGS)
+    monkeypatch.setattr(config, "load_destinations", lambda path: [])
+    monkeypatch.setattr(main, "collect_once", lambda settings, dests: status)
+    assert main.main(["--once"]) == code
