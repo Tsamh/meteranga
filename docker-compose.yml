@@ -16,5 +16,19 @@ services:
       timeout: 5s
       retries: 10
 
+  collector:
+    build: ./collector
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      DESTINATIONS_FILE: /config/destinations.yaml
+    volumes:
+      - ./config:/config:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   pgdata:
