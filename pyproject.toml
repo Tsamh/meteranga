@@ -1,0 +1,6 @@
+[tool.pytest.ini_options]
+pythonpath = ["collector"]
+testpaths = ["tests"]
+markers = [
+    "integration: nécessite PostgreSQL (docker compose up -d db)",
+]

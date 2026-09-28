@@ -1,0 +1,37 @@
+destinations:
+  - name: Dakar
+    region: Dakar
+    latitude: 14.69370
+    longitude: -17.44406
+  - name: Saint-Louis
+    region: Saint-Louis
+    latitude: 16.01790
+    longitude: -16.48960
+  - name: Saly
+    region: Thiès
+    latitude: 14.44930
+    longitude: -17.01850
+  - name: Cap Skirring
+    region: Ziguinchor
+    latitude: 12.39310
+    longitude: -16.74600
+  - name: Touba
+    region: Diourbel
+    latitude: 14.85000
+    longitude: -15.88330
+  - name: Kaolack
+    region: Kaolack
+    latitude: 14.15200
+    longitude: -16.07260
+  - name: Lompoul
+    region: Louga
+    latitude: 15.42060
+    longitude: -16.69480
+  - name: Kédougou
+    region: Kédougou
+    latitude: 12.55610
+    longitude: -12.17430
+  - name: Podor
+    region: Saint-Louis
+    latitude: 16.65250
+    longitude: -14.95920
