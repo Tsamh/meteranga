@@ -1,0 +1,41 @@
+{
+  "cod": "200",
+  "message": 0,
+  "cnt": 3,
+  "list": [
+    {
+      "dt": 1759071600,
+      "main": {"temp": 29.1, "feels_like": 32.6, "temp_min": 28.8, "temp_max": 29.1, "pressure": 1011, "sea_level": 1011, "grnd_level": 1010, "humidity": 71, "temp_kf": 0.3},
+      "weather": [{"id": 802, "main": "Clouds", "description": "partiellement nuageux", "icon": "03d"}],
+      "clouds": {"all": 40},
+      "wind": {"speed": 5.3, "deg": 305, "gust": 6.1},
+      "visibility": 10000,
+      "pop": 0,
+      "sys": {"pod": "d"},
+      "dt_txt": "2025-09-28 15:00:00"
+    },
+    {
+      "dt": 1759082400,
+      "main": {"temp": 28.2, "feels_like": 31.4, "temp_min": 28.2, "temp_max": 28.2, "pressure": 1012, "sea_level": 1012, "grnd_level": 1011, "humidity": 78, "temp_kf": 0},
+      "weather": [{"id": 500, "main": "Rain", "description": "légère pluie", "icon": "10n"}],
+      "clouds": {"all": 85},
+      "wind": {"speed": 4.1, "deg": 290, "gust": 5.0},
+      "visibility": 10000,
+      "pop": 0.62,
+      "rain": {"3h": 1.37},
+      "sys": {"pod": "n"},
+      "dt_txt": "2025-09-28 18:00:00"
+    },
+    {
+      "dt": 1759093200,
+      "main": {"feels_like": 30.0, "humidity": 75},
+      "weather": [{"id": 800, "main": "Clear", "description": "ciel dégagé", "icon": "01n"}],
+      "clouds": {"all": 0},
+      "wind": {"speed": 3.0, "deg": 280},
+      "pop": 0,
+      "sys": {"pod": "n"},
+      "dt_txt": "2025-09-28 21:00:00"
+    }
+  ],
+  "city": {"id": 2253354, "name": "Dakar", "coord": {"lat": 14.6937, "lon": -17.4441}, "country": "SN", "timezone": 0, "sunrise": 1759042800, "sunset": 1759086360}
+}
