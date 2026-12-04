@@ -30,15 +30,32 @@ class Settings:
 
 def load_destinations(path: str | Path) -> list[Destination]:
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    return [
-        Destination(
-            name=d["name"],
-            region=d["region"],
-            latitude=float(d["latitude"]),
-            longitude=float(d["longitude"]),
-        )
-        for d in data["destinations"]
-    ]
+    try:
+        return [
+            Destination(
+                name=d["name"],
+                region=d["region"],
+                latitude=float(d["latitude"]),
+                longitude=float(d["longitude"]),
+            )
+            for d in data["destinations"]
+        ]
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError(
+            f"Fichier de destinations invalide ({path}) : chaque entrée doit avoir "
+            f"name, region, latitude et longitude ({type(exc).__name__}: {exc})"
+        ) from exc
+
+
+def _positive_int(env: Mapping[str, str], name: str, default: str) -> int:
+    raw = env.get(name, default).strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        value = 0
+    if value <= 0:
+        raise ValueError(f"{name} doit être un entier strictement positif (reçu : {raw!r})")
+    return value
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -55,6 +72,6 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
     return Settings(
         api_key=api_key,
         db_dsn=dsn,
-        collect_interval_min=int(env.get("COLLECT_INTERVAL_MIN", "60")),
+        collect_interval_min=_positive_int(env, "COLLECT_INTERVAL_MIN", "60"),
         destinations_file=Path(env.get("DESTINATIONS_FILE", DEFAULT_DESTINATIONS_FILE)),
     )

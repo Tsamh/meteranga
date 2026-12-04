@@ -32,7 +32,10 @@ def _get(endpoint: str, lat: float, lon: float, api_key: str, session, sleep) ->
             last_error = f"erreur réseau ({type(exc).__name__})"
         else:
             if resp.status_code == 200:
-                return resp.json()
+                try:
+                    return resp.json()
+                except ValueError as exc:
+                    raise ExtractError(f"/{endpoint} : réponse JSON invalide") from exc
             if resp.status_code == 401:
                 raise InvalidApiKeyError("Clé API OpenWeather refusée (HTTP 401)")
             if resp.status_code != 429 and resp.status_code < 500:
@@ -40,7 +43,10 @@ def _get(endpoint: str, lat: float, lon: float, api_key: str, session, sleep) ->
             last_error = f"HTTP {resp.status_code}"
         if attempt < len(BACKOFF_S):
             wait = BACKOFF_S[attempt]
-            logger.warning("/%s : %s, nouvelle tentative dans %ss", endpoint, last_error, wait)
+            logger.warning(
+                "/%s (lat=%s, lon=%s) : %s, nouvelle tentative dans %ss",
+                endpoint, lat, lon, last_error, wait,
+            )
             sleep(wait)
     raise ExtractError(f"/{endpoint} : échec après {len(BACKOFF_S) + 1} appels ({last_error})")
 

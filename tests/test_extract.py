@@ -91,3 +91,10 @@ def test_network_error_retried_and_key_never_in_message(sleeps):
     assert KEY not in str(exc_info.value)
     assert "ConnectionError" in str(exc_info.value)
     assert sleeps == [1, 2, 4]
+
+
+@responses.activate
+def test_invalid_json_raises_extract_error(sleeps):
+    responses.get(WEATHER_URL, body="pas du json", status=200)
+    with pytest.raises(extract.ExtractError, match="JSON invalide"):
+        extract.fetch_current_weather(14.7, -17.4, KEY, sleep=fake_sleep(sleeps))

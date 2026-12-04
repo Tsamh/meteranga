@@ -119,3 +119,28 @@ def test_extract_conditions_ignores_items_without_weather(weather, forecast):
 def test_city_id(weather):
     assert transform.city_id(weather) == 2253354
     assert transform.city_id({}) is None
+
+
+def test_transform_current_tolerates_null_nested_objects(weather):
+    weather["rain"] = None
+    weather["wind"] = None
+    weather["clouds"] = None
+    weather["sys"] = None
+    rec = transform.transform_current(weather)
+    assert rec["rain_1h_mm"] == 0.0
+    assert rec["wind_speed_ms"] is None
+    assert rec["clouds_pct"] is None
+    assert rec["sunrise"] is None
+
+
+def test_transform_current_ignores_null_temperature(weather):
+    weather["main"]["temp"] = None
+    assert transform.transform_current(weather) is None
+
+
+def test_transform_forecast_tolerates_null_rain(forecast):
+    forecast["list"][0]["rain"] = None
+    forecast["list"][0]["wind"] = None
+    recs = transform.transform_forecast(forecast)
+    assert recs[0]["rain_3h_mm"] == 0.0
+    assert recs[0]["wind_speed_ms"] is None

@@ -16,12 +16,18 @@ def _float(value) -> float | None:
     return float(value) if value is not None else None
 
 
+def _obj(item: dict, key: str) -> dict:
+    """Renvoie un sous-objet JSON, ou {} s'il est absent ou vaut null."""
+    value = item.get(key)
+    return value if isinstance(value, dict) else {}
+
+
 def _has_required(item: dict) -> bool:
     try:
-        item["dt"], item["main"]["temp"], item["weather"][0]["id"]
+        values = (item["dt"], item["main"]["temp"], item["weather"][0]["id"])
     except (KeyError, IndexError, TypeError):
         return False
-    return True
+    return all(v is not None for v in values)
 
 
 def transform_current(payload: dict) -> dict | None:
@@ -29,8 +35,8 @@ def transform_current(payload: dict) -> dict | None:
         logger.warning("Observation ignorée : champ obligatoire manquant (dt, main.temp ou weather)")
         return None
     main = payload["main"]
-    wind = payload.get("wind", {})
-    sys_ = payload.get("sys", {})
+    wind = _obj(payload, "wind")
+    sys_ = _obj(payload, "sys")
     return {
         "observed_at": _ts(payload["dt"]),
         "temp_c": float(main["temp"]),
@@ -41,8 +47,8 @@ def transform_current(payload: dict) -> dict | None:
         "pressure_hpa": main.get("pressure"),
         "wind_speed_ms": _float(wind.get("speed")),
         "wind_deg": wind.get("deg"),
-        "clouds_pct": payload.get("clouds", {}).get("all"),
-        "rain_1h_mm": float(payload.get("rain", {}).get("1h", 0)),
+        "clouds_pct": _obj(payload, "clouds").get("all"),
+        "rain_1h_mm": float(_obj(payload, "rain").get("1h") or 0),
         "visibility_m": payload.get("visibility"),
         "condition_code": payload["weather"][0]["id"],
         "sunrise": _ts(sys_.get("sunrise")),
@@ -57,7 +63,7 @@ def transform_forecast(payload: dict) -> list[dict]:
             logger.warning("Créneau de prévision ignoré : champ obligatoire manquant (dt=%s)", item.get("dt"))
             continue
         main = item["main"]
-        wind = item.get("wind", {})
+        wind = _obj(item, "wind")
         records.append(
             {
                 "forecast_for": _ts(item["dt"]),
@@ -65,9 +71,9 @@ def transform_forecast(payload: dict) -> list[dict]:
                 "feels_like_c": _float(main.get("feels_like")),
                 "humidity_pct": main.get("humidity"),
                 "wind_speed_ms": _float(wind.get("speed")),
-                "clouds_pct": item.get("clouds", {}).get("all"),
+                "clouds_pct": _obj(item, "clouds").get("all"),
                 "pop": _float(item.get("pop")),
-                "rain_3h_mm": float(item.get("rain", {}).get("3h", 0)),
+                "rain_3h_mm": float(_obj(item, "rain").get("3h") or 0),
                 "condition_code": item["weather"][0]["id"],
             }
         )

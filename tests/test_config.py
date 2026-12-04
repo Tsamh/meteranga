@@ -59,3 +59,17 @@ def test_load_settings_overrides():
 def test_load_settings_requires_api_key(env):
     with pytest.raises(ValueError, match="OPENWEATHER_API_KEY"):
         config.load_settings(env)
+
+
+@pytest.mark.parametrize("value", ["0", "-5", "abc", "1.5"])
+def test_load_settings_rejects_bad_interval(value):
+    env = {"OPENWEATHER_API_KEY": "k", "COLLECT_INTERVAL_MIN": value}
+    with pytest.raises(ValueError, match="COLLECT_INTERVAL_MIN"):
+        config.load_settings(env)
+
+
+def test_load_destinations_malformed_yaml_gives_clear_error(tmp_path: Path):
+    f = tmp_path / "d.yaml"
+    f.write_text("destinations:\n  - name: Dakar\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="destinations"):
+        config.load_destinations(f)
