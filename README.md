@@ -2,8 +2,6 @@
 
 > *Météo + Teranga* : la météo des destinations touristiques du Sénégal, collectée automatiquement et prête à l'emploi.
 
-Projet 3 de ma série de projets Data Engineering : **collecte de données via API et stockage SQL**.
-
 ## Contexte métier
 
 Une entreprise du secteur du tourisme veut automatiser la collecte des données météo de ses destinations au Sénégal pour affiner ses recommandations clients. Les données sont structurées dans PostgreSQL et exposées par des vues que les équipes mobiles peuvent interroger directement.
@@ -16,10 +14,10 @@ Destinations suivies : Dakar, Saint-Louis, Saly, Cap Skirring, Touba, Kaolack, L
 flowchart LR
     API[(OpenWeather API<br/>/weather + /forecast)] -->|JSON| E[extract.py<br/>requests + retries]
     E --> T[transform.py<br/>normalisation]
-    T --> L[load.py<br/>psycopg · upserts]
+    T --> L[load.py<br/>psycopg - upserts]
     L --> DB[(PostgreSQL 16)]
     DB --> V[Vues<br/>v_latest_weather<br/>v_daily_forecast_summary]
-    S[main.py<br/>schedule · toutes les heures] --> E
+    S[main.py<br/>schedule - toutes les heures] --> E
     subgraph Docker Compose
         E
         T
@@ -133,4 +131,11 @@ python -m pytest -m "not integration"   # sans base de données
 
 ## Technologies
 
-Python 3.12 · requests · psycopg 3 (SQL écrit à la main) · PostgreSQL 16 · Docker Compose · schedule · pytest · responses
+| Rôle | Choix |
+|------|-------|
+| Langage | Python 3.12 |
+| Appels API | requests (retries avec backoff) |
+| Base de données | PostgreSQL 16, SQL écrit à la main avec psycopg 3 |
+| Planification | schedule |
+| Conteneurs | Docker Compose (collecteur non-root + Postgres) |
+| Tests | pytest, responses |
